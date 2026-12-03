@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "CaseRecord": {
+      "title": "CaseRecord",
+      "description": "Opt-in saved investigation result with PII redacted and 30-day TTL.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "caseType": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["low", "moderate", "high", "very_high"]
+        },
+        "scoreBreakdown": {
+          "type": "object",
+          "description": "Deterministic score summary computed server-side."
+        },
+        "findings": {
+          "type": "array",
+          "description": "Verified findings only with redacted quotes."
+        },
+        "skepticVerdicts": {
+          "type": "array",
+          "description": "Skeptic cross-examination verdicts."
+        },
+        "extractedText": {
+          "type": "string",
+          "maxLength": 20480,
+          "description": "Optional redacted extracted text when user opts in."
+        },
+        "plainSummary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "suggestedNextSteps": {
+          "type": "array"
+        },
+        "verifyCategories": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "createdAt",
+        "expiresAt",
+        "caseType",
+        "riskLevel",
+        "scoreBreakdown",
+        "findings",
+        "skepticVerdicts"
+      ]
+    },
+    "RoadmapRecord": {
+      "title": "RoadmapRecord",
+      "description": "Opt-in saved Safe Path roadmap with 30-day TTL.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "field": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "ur", "roman"]
+        },
+        "platforms": {
+          "type": "array",
+          "description": "Vetted platform summaries (name, domain, trustTier, sourceUrl)."
+        },
+        "steps": {
+          "type": "array",
+          "description": "Roadmap milestone stops with completion state."
+        },
+        "usedCuratedFallback": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "createdAt",
+        "expiresAt",
+        "goal",
+        "field",
+        "deadline",
+        "language",
+        "platforms",
+        "steps",
+        "usedCuratedFallback"
+      ]
+    },
+    "CheckRecord": {
+      "title": "CheckRecord",
+      "description": "Opt-in saved step verification traffic-light summary with 30-day TTL.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "roadmapId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "stepId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "stepTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "stepIcon": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "platformName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "trafficLight": {
+          "type": "object"
+        },
+        "checksSummary": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "roadmapId",
+        "stepId",
+        "stepTitle",
+        "stepIcon",
+        "platformName",
+        "createdAt",
+        "expiresAt",
+        "trafficLight",
+        "checksSummary"
+      ]
+    }
+  },
+  "firestore": {
+    "/cases/{caseId}": {
+      "schema": {
+        "$ref": "#/entities/CaseRecord"
+      },
+      "description": "User-owned opt-in saved investigation summaries (30-day TTL)."
+    },
+    "/roadmaps/{roadmapId}": {
+      "schema": {
+        "$ref": "#/entities/RoadmapRecord"
+      },
+      "description": "User-owned opt-in saved Safe Path roadmaps (30-day TTL)."
+    },
+    "/checks/{checkId}": {
+      "schema": {
+        "$ref": "#/entities/CheckRecord"
+      },
+      "description": "User-owned opt-in step verification checks linked to a saved roadmap (30-day TTL)."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ShadowShield",
+  "description": "Detect the threat. Understand the risk. Coordinate the response.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

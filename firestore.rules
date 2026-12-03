@@ -1,0 +1,309 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidScoreBreakdown(sb) {
+      return sb is map &&
+        sb.keys().hasAll([
+          'rawScore',
+          'computedLevelFromScore',
+          'finalLevel',
+          'contributions',
+          'redFlagFloorsApplied'
+        ]) &&
+        sb.keys().hasOnly([
+          'rawScore',
+          'computedLevelFromScore',
+          'finalLevel',
+          'contributions',
+          'redFlagFloorsApplied'
+        ]) &&
+        sb.rawScore is number &&
+        sb.computedLevelFromScore in ['low', 'moderate', 'high', 'very_high'] &&
+        sb.finalLevel in ['low', 'moderate', 'high', 'very_high'] &&
+        sb.contributions is list &&
+        sb.contributions.size() <= 20 &&
+        (sb.contributions.size() == 0 || sb.contributions[0] is map) &&
+        sb.redFlagFloorsApplied is list &&
+        sb.redFlagFloorsApplied.size() <= 5 &&
+        (sb.redFlagFloorsApplied.size() == 0 || sb.redFlagFloorsApplied[0] is map);
+    }
+
+    function isValidCase(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'createdAt',
+          'expiresAt',
+          'caseType',
+          'riskLevel',
+          'scoreBreakdown',
+          'findings',
+          'skepticVerdicts'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'createdAt',
+          'expiresAt',
+          'caseType',
+          'riskLevel',
+          'scoreBreakdown',
+          'findings',
+          'skepticVerdicts',
+          'extractedText',
+          'plainSummary',
+          'suggestedNextSteps',
+          'verifyCategories'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.expiresAt is timestamp &&
+        data.expiresAt > data.createdAt &&
+        data.caseType is string &&
+        data.caseType.size() >= 1 &&
+        data.caseType.size() <= 120 &&
+        data.riskLevel in ['low', 'moderate', 'high', 'very_high'] &&
+        isValidScoreBreakdown(data.scoreBreakdown) &&
+        data.findings is list &&
+        data.findings.size() <= 20 &&
+        (data.findings.size() == 0 || data.findings[0] is map) &&
+        data.skepticVerdicts is list &&
+        data.skepticVerdicts.size() <= 20 &&
+        (data.skepticVerdicts.size() == 0 || data.skepticVerdicts[0] is map) &&
+        (!('extractedText' in data) || (data.extractedText is string && data.extractedText.size() <= 20480)) &&
+        (!('plainSummary' in data) || (data.plainSummary is string && data.plainSummary.size() <= 400)) &&
+        (!('suggestedNextSteps' in data) || (
+          data.suggestedNextSteps is list &&
+          data.suggestedNextSteps.size() <= 4 &&
+          (data.suggestedNextSteps.size() == 0 || data.suggestedNextSteps[0] is string)
+        )) &&
+        (!('verifyCategories' in data) || (
+          data.verifyCategories is list &&
+          data.verifyCategories.size() <= 4 &&
+          (data.verifyCategories.size() == 0 || data.verifyCategories[0] is string)
+        ));
+    }
+
+    function isValidRoadmap(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'createdAt',
+          'expiresAt',
+          'goal',
+          'field',
+          'deadline',
+          'language',
+          'platforms',
+          'steps',
+          'usedCuratedFallback'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'createdAt',
+          'expiresAt',
+          'goal',
+          'field',
+          'deadline',
+          'language',
+          'platforms',
+          'steps',
+          'usedCuratedFallback'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.expiresAt is timestamp &&
+        data.expiresAt > data.createdAt &&
+        data.goal is string &&
+        data.goal.size() >= 1 &&
+        data.goal.size() <= 40 &&
+        data.field is string &&
+        data.field.size() >= 1 &&
+        data.field.size() <= 40 &&
+        data.deadline is string &&
+        data.deadline.size() >= 1 &&
+        data.deadline.size() <= 40 &&
+        data.language in ['en', 'ur', 'roman'] &&
+        data.platforms is list &&
+        data.platforms.size() <= 6 &&
+        (data.platforms.size() == 0 || data.platforms[0] is map) &&
+        data.steps is list &&
+        data.steps.size() <= 10 &&
+        (data.steps.size() == 0 || data.steps[0] is map) &&
+        data.usedCuratedFallback is bool;
+    }
+
+    function isValidCheck(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'roadmapId',
+          'stepId',
+          'stepTitle',
+          'stepIcon',
+          'platformName',
+          'createdAt',
+          'expiresAt',
+          'trafficLight',
+          'checksSummary'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'roadmapId',
+          'stepId',
+          'stepTitle',
+          'stepIcon',
+          'platformName',
+          'createdAt',
+          'expiresAt',
+          'trafficLight',
+          'checksSummary'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        isValidId(data.roadmapId) &&
+        isValidId(data.stepId) &&
+        data.stepTitle is string &&
+        data.stepTitle.size() >= 1 &&
+        data.stepTitle.size() <= 160 &&
+        data.stepIcon is string &&
+        data.stepIcon.size() >= 1 &&
+        data.stepIcon.size() <= 40 &&
+        data.platformName is string &&
+        data.platformName.size() >= 1 &&
+        data.platformName.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.expiresAt is timestamp &&
+        data.expiresAt > data.createdAt &&
+        data.trafficLight is map &&
+        data.trafficLight.keys().hasAll([
+          'light',
+          'verdictWord',
+          'reasonSummary',
+          'nothingToCompare',
+          'safetyNote'
+        ]) &&
+        data.trafficLight.keys().hasOnly([
+          'light',
+          'verdictWord',
+          'reasonSummary',
+          'nothingToCompare',
+          'safetyNote'
+        ]) &&
+        data.trafficLight.light in ['red', 'amber', 'green'] &&
+        data.trafficLight.verdictWord is string &&
+        data.trafficLight.verdictWord.size() <= 80 &&
+        data.trafficLight.reasonSummary is string &&
+        data.trafficLight.reasonSummary.size() <= 160 &&
+        data.trafficLight.nothingToCompare is bool &&
+        data.trafficLight.safetyNote is string &&
+        data.trafficLight.safetyNote.size() <= 160 &&
+        data.checksSummary is map &&
+        data.checksSummary.keys().hasAll([
+          'linkStatus',
+          'linkReason',
+          'senderStatus',
+          'senderReason',
+          'claimsSummaryReason',
+          'inputKind',
+          'summarySixWords'
+        ]) &&
+        data.checksSummary.keys().hasOnly([
+          'linkStatus',
+          'linkReason',
+          'senderStatus',
+          'senderReason',
+          'claimsSummaryReason',
+          'inputKind',
+          'summarySixWords'
+        ]) &&
+        data.checksSummary.linkStatus in ['pass', 'warn', 'fail'] &&
+        data.checksSummary.linkReason is string &&
+        data.checksSummary.linkReason.size() <= 160 &&
+        data.checksSummary.senderStatus in ['pass', 'warn', 'fail'] &&
+        data.checksSummary.senderReason is string &&
+        data.checksSummary.senderReason.size() <= 160 &&
+        data.checksSummary.claimsSummaryReason is string &&
+        data.checksSummary.claimsSummaryReason.size() <= 160 &&
+        data.checksSummary.inputKind in ['text', 'link', 'screenshot'] &&
+        data.checksSummary.summarySixWords is string &&
+        data.checksSummary.summarySixWords.size() <= 120;
+    }
+
+    match /cases/{caseId} {
+      allow get: if isSignedIn() && isValidId(caseId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidId(caseId) &&
+        incoming().id == caseId &&
+        isValidCase(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().expiresAt > request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(caseId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /roadmaps/{roadmapId} {
+      allow get: if isSignedIn() && isValidId(roadmapId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidId(roadmapId) &&
+        incoming().id == roadmapId &&
+        isValidRoadmap(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().expiresAt > request.time;
+      allow update: if isSignedIn() &&
+        isValidId(roadmapId) &&
+        isValidRoadmap(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['steps']);
+      allow delete: if isSignedIn() && isValidId(roadmapId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /checks/{checkId} {
+      allow get: if isSignedIn() && isValidId(checkId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidId(checkId) &&
+        incoming().id == checkId &&
+        isValidCheck(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().expiresAt > request.time &&
+        exists(/databases/$(database)/documents/roadmaps/$(incoming().roadmapId)) &&
+        get(/databases/$(database)/documents/roadmaps/$(incoming().roadmapId)).data.ownerUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(checkId) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}
